@@ -1,0 +1,133 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Teacher Dashboard - World Flag Quiz</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: #1b1b2f;
+            color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 40px 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: #27293d;
+            border-radius: 25px;
+            padding: 30px 25px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.7);
+        }
+
+        h1 {
+            text-align: center;
+            font-family: 'Roboto', sans-serif;
+            font-size: 2rem;
+            margin-bottom: 30px;
+            color: #ffffff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #3b3e5c;
+            border-radius: 10px 10px 0 0;
+        }
+
+        tr {
+            background-color: #44475a;
+            transition: background 0.3s;
+        }
+
+            tr:nth-child(even) {
+                background-color: #3b3e5c;
+            }
+
+            tr:hover {
+                background-color: #565b78;
+            }
+
+        td.name {
+            font-weight: bold;
+        }
+
+        td.score {
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Teacher Dashboard</h1>
+        <table>
+            <thead>
+                <tr>
+                    <th>Student Name</th>
+                    <th>Score</th>
+                </tr>
+            </thead>
+            <tbody id="studentsList">
+                <!-- Students will appear here -->
+            </tbody>
+        </table>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+    const socket = io();
+
+    const students = {}; // store students and scores
+    const tbody = document.getElementById('studentsList');
+
+    // When a student joins
+    socket.on('studentJoined', data => {
+        students[data.name] = data.score;
+        renderTable();
+    });
+
+    // When a student updates score
+    socket.on('scoreUpdate', data => {
+        students[data.name] = data.score;
+        renderTable();
+    });
+
+    function renderTable() {
+        tbody.innerHTML = '';
+        // Sort students by score descending
+        const sorted = Object.entries(students).sort((a,b) => b[1]-a[1]);
+        for(const [name, score] of sorted) {
+            const tr = document.createElement('tr');
+            const tdName = document.createElement('td');
+            tdName.classList.add('name');
+            tdName.innerText = name;
+
+            const tdScore = document.createElement('td');
+            tdScore.classList.add('score');
+            tdScore.innerText = score;
+
+            tr.appendChild(tdName);
+            tr.appendChild(tdScore);
+            tbody.appendChild(tr);
+        }
+    }
+    </script>
+
+</body>
+</html>

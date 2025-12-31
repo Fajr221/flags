@@ -1,0 +1,272 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>World Flag Quiz</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: #1b1b2f;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #f0f0f0;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 520px;
+            background: #27293d;
+            border-radius: 25px;
+            padding: 40px 25px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.7);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s ease;
+        }
+
+            .container.grow {
+                transform: scale(1.02);
+                box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+            }
+
+        h1 {
+            margin-bottom: 30px;
+            font-size: 2.2rem;
+            color: #ffffff;
+            font-family: 'Roboto', sans-serif;
+            letter-spacing: 1px;
+        }
+
+        input {
+            width: 70%;
+            max-width: 250px;
+            padding: 12px;
+            font-size: 16px;
+            border-radius: 12px;
+            border: none;
+            margin-bottom: 15px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+            transition: all 0.3s;
+        }
+
+        button {
+            padding: 16px;
+            font-size: 16px;
+            border: none;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: linear-gradient(145deg, #44475a, #3b3e5c);
+            color: #f0f0f0;
+            font-weight: 600;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+
+            button:hover:not(:disabled) {
+                background: linear-gradient(145deg, #565b78, #4b4f6e);
+                transform: translateY(-2px);
+            }
+
+            button:disabled {
+                cursor: not-allowed;
+                opacity: 0.6;
+            }
+
+        .flag-container {
+            height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 35px;
+        }
+
+        .flag {
+            max-height: 100%;
+            max-width: 100%;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+            .flag:hover {
+                transform: scale(1.05);
+                box-shadow: 0 14px 30px rgba(0,0,0,0.6);
+            }
+
+        #answers {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            min-height: 280px;
+            transition: all 0.3s;
+        }
+
+        .correct {
+            background: #27ae60 !important;
+            color: #ffffff;
+            transform: scale(1.03);
+        }
+
+        .wrong {
+            background: #c0392b !important;
+            color: #ffffff;
+            transform: scale(1.03);
+        }
+
+        #score {
+            font-weight: bold;
+            margin-top: 22px;
+            font-size: 1.3rem;
+            color: #f0f0f0;
+        }
+
+        .fade {
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+            .fade.show {
+                opacity: 1;
+            }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="mainContainer">
+        <h1>World Flag Quiz</h1>
+
+        <!-- START SCREEN -->
+        <div id="start" class="fade show">
+            <input id="name" placeholder="Enter your name">
+            <button onclick="startGame()">Start Quiz</button>
+        </div>
+
+        <!-- QUIZ SCREEN -->
+        <div id="quiz" class="fade" style="display:none;">
+            <div class="flag-container">
+                <img id="flag" class="flag">
+            </div>
+            <div id="answers"></div>
+            <p>Score: <span id="score">0</span></p>
+        </div>
+    </div>
+
+    <!-- Socket.IO Client -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io(); // connect to server
+
+        let score = 0;
+        let q = 0;
+        let playerName = "";
+
+        const questions = [
+            { f: "ma", c: "Morocco", w: ["Tunisia", "Algeria", "Egypt"] },
+            { f: "fr", c: "France", w: ["Italy", "Russia", "Netherlands"] },
+            { f: "us", c: "USA", w: ["UK", "Canada", "Australia"] },
+            { f: "jp", c: "Japan", w: ["China", "South Korea", "Thailand"] },
+            { f: "br", c: "Brazil", w: ["Argentina", "Mexico", "Spain"] },
+            { f: "it", c: "Italy", w: ["Ireland", "Hungary", "Mexico"] },
+            { f: "es", c: "Spain", w: ["Portugal", "Chile", "Colombia"] },
+            { f: "de", c: "Germany", w: ["Austria", "Belgium", "Romania"] },
+            { f: "ca", c: "Canada", w: ["USA", "Austria", "Finland"] },
+            { f: "gb", c: "United Kingdom", w: ["Australia", "USA", "New Zealand"] },
+            { f: "kr", c: "South Korea", w: ["Japan", "China", "Vietnam"] },
+            { f: "mx", c: "Mexico", w: ["Italy", "Spain", "Peru"] },
+            { f: "pt", c: "Portugal", w: ["Spain", "Italy", "Ireland"] },
+            { f: "nl", c: "Netherlands", w: ["Luxembourg", "France", "Croatia"] },
+            { f: "be", c: "Belgium", w: ["Germany", "Romania", "Austria"] },
+            { f: "pl", c: "Poland", w: ["Indonesia", "Monaco", "Austria"] },
+            { f: "ch", c: "Switzerland", w: ["Denmark", "Austria", "Sweden"] },
+            { f: "se", c: "Sweden", w: ["Finland", "Norway", "Iceland"] },
+            { f: "au", c: "Australia", w: ["New Zealand", "UK", "USA"] },
+            { f: "ar", c: "Argentina", w: ["Uruguay", "Paraguay", "Bolivia"] },
+            { f: "ie", c: "Ireland", w: ["Ivory Coast", "Italy", "Mexico"] },
+            { f: "ro", c: "Romania", w: ["Chad", "Moldova", "Serbia"] },
+            { f: "co", c: "Colombia", w: ["Venezuela", "Ecuador", "Bolivia"] },
+            { f: "td", c: "Chad", w: ["Romania", "Moldova", "Serbia"] },
+            { f: "id", c: "Indonesia", w: ["Monaco", "Poland", "Singapore"] },
+            { f: "mc", c: "Monaco", w: ["Indonesia", "Poland", "Austria"] },
+            { f: "sr", c: "Suriname", w: ["Guyana", "Ghana", "Cameroon"] },
+            { f: "rw", c: "Rwanda", w: ["Benin", "Ethiopia", "Togo"] },
+            { f: "bt", c: "Bhutan", w: ["Nepal", "Sri Lanka", "Myanmar"] },
+            { f: "la", c: "Laos", w: ["Cambodia", "Vietnam", "Thailand"] }
+        ];
+
+        function shuffle(a) { return a.sort(() => Math.random() - 0.5); }
+
+        function startGame() {
+            playerName = document.getElementById("name").value.trim();
+            if (!playerName) return alert("Please enter your name");
+
+            socket.emit('join', playerName); // send name to server
+
+            const startScreen = document.getElementById("start");
+            const quizScreen = document.getElementById("quiz");
+            const container = document.getElementById("mainContainer");
+
+            startScreen.classList.remove("show");
+            container.classList.add("grow");
+            setTimeout(() => {
+                startScreen.style.display = "none";
+                quizScreen.style.display = "block";
+                setTimeout(() => quizScreen.classList.add("show"), 50);
+            }, 500);
+
+            shuffle(questions);
+            score = 0;
+            q = 0;
+            loadQuestion();
+        }
+
+        function sendScore(points) {
+            socket.emit('score', points);
+        }
+
+        function loadQuestion() {
+            if (q >= questions.length) {
+                alert(`🎉 Quiz finished, ${playerName}! Your score: ${score}/30`);
+                return;
+            }
+
+            const cur = questions[q];
+            document.getElementById("flag").src = `https://flagcdn.com/w320/${cur.f}.png`;
+
+            const answers = shuffle([cur.c, ...cur.w]);
+            const box = document.getElementById("answers");
+            box.innerHTML = "";
+
+            answers.forEach(a => {
+                const b = document.createElement("button");
+                b.innerText = a;
+                b.onclick = () => {
+                    const allButtons = document.querySelectorAll("#answers button");
+                    allButtons.forEach(btn => btn.disabled = true);
+
+                    if (a === cur.c) {
+                        b.classList.add("correct");
+                        score++;
+                        sendScore(1);
+                    } else {
+                        b.classList.add("wrong");
+                    }
+
+                    document.getElementById("score").innerText = score;
+                    q++;
+                    setTimeout(loadQuestion, 500);
+                };
+                box.appendChild(b);
+            });
+        }
+    </script>
+
+</body>
+</html>
